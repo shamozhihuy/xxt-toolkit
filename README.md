@@ -51,7 +51,7 @@
 ## 安装
 
 ```bash
-git clone https://github.com/<你的账号>/xxt-toolkit.git
+git clone https://github.com/shamozhihuy/xxt-toolkit
 cd xxt-toolkit
 python -m pip install -r requirements.txt
 ```
@@ -92,7 +92,7 @@ python3 xxt_menu.py
 
 ```
 ===== 我的课程 =====
-  [1] 高等数学3（…）  (266487125:162405467)
+  [1] 高等数学（…）  (1234789:123456789)
   ...
   [9] 示例课程（一班）  (123456789:987654321)
 输入课程序号（1,3 或 1-3；a=全部；q=退出）: 9
@@ -122,14 +122,15 @@ python3 xxt_menu.py
 输出文件：…\out\期末理论复习题(12345678)-latest.docx
 ```
 
-| 输入 | 含义 |
-| --- | --- |
-| `1`、`1,3`、`1-3` | 按序号选择（可多选、可范围） |
-| `a` | 本层全部（课程层 = 全部课程；类型层 = 本类全部项目） |
-| 标题关键字（如 `期末`） | 只匹配标题包含该关键字的项目 |
-| `b` | 返回上一层菜单 |
-| `q` | 退出程序 |
-| `4`（类型菜单） | 执行「汇总去重」，把输出目录里的 JSON 导出合并成一份总题库 |
+
+| 输入                   | 含义                                                       |
+| ---------------------- | ---------------------------------------------------------- |
+| `1`、`1,3`、`1-3`      | 按序号选择（可多选、可范围）                               |
+| `a`                    | 本层全部（课程层 = 全部课程；类型层 = 本类全部项目）       |
+| 标题关键字（如`期末`） | 只匹配标题包含该关键字的项目                               |
+| `b`                    | 返回上一层菜单                                             |
+| `q`                    | 退出程序                                                   |
+| `4`（类型菜单）        | 执行「汇总去重」，把输出目录里的 JSON 导出合并成一份总题库 |
 
 爬取时依次做四件事：
 
@@ -146,19 +147,21 @@ python3 xxt_menu.py
 python xxt_menu.py [--format ...] [--output-dir DIR] [--relogin]
 ```
 
-| 参数 | 说明 |
-| --- | --- |
-| `--format docx json txt xlsx` | 导出格式，可选 `docx`、`json`、`txt`、`xlsx`、`qbank`，默认四种全出 |
-| `--output-dir DIR` | 输出目录，默认 `out/` |
-| `--relogin` | 忽略本地登录态，重新登录 |
-| `-h` / `--help` | 查看帮助 |
+
+| 参数                          | 说明                                                               |
+| ----------------------------- | ------------------------------------------------------------------ |
+| `--format docx json txt xlsx` | 导出格式，可选`docx`、`json`、`txt`、`xlsx`、`qbank`，默认四种全出 |
+| `--output-dir DIR`            | 输出目录，默认`out/`                                               |
+| `--relogin`                   | 忽略本地登录态，重新登录                                           |
+| `-h` / `--help`               | 查看帮助                                                           |
 
 ### 其他入口脚本
 
-| 系统 | 菜单 | 汇总去重 | 单链接导出 |
-| --- | --- | --- | --- |
-| Windows | `run_xxt_menu.bat` | `run_xxt_dedupe.bat` | `run_xxt_work.bat --url "..."` |
-| macOS / Linux | `sh run_menu.sh` | `sh run_dedupe.sh` | `sh run_work.sh --url "..."` |
+
+| 系统          | 菜单               | 汇总去重             | 单链接导出                     |
+| ------------- | ------------------ | -------------------- | ------------------------------ |
+| Windows       | `run_xxt_menu.bat` | `run_xxt_dedupe.bat` | `run_xxt_work.bat --url "..."` |
+| macOS / Linux | `sh run_menu.sh`   | `sh run_dedupe.sh`   | `sh run_work.sh --url "..."`   |
 
 ## 汇总去重工具
 
@@ -181,13 +184,14 @@ python xxt_dedupe.py
 
 参数：
 
-| 参数 | 说明 |
-| --- | --- |
-| `--input-dir DIR` | 默认扫描目录，默认 `out` |
-| `--files a.json b.json` | 只合并指定的文件（也可以给目录） |
-| `--title 总题库` | 输出文件名前缀，默认 `题库汇总` |
-| `--output-dir DIR` | 输出目录，默认 `out` |
-| `--format docx json txt xlsx` | 导出格式 |
+
+| 参数                          | 说明                             |
+| ----------------------------- | -------------------------------- |
+| `--input-dir DIR`             | 默认扫描目录，默认`out`          |
+| `--files a.json b.json`       | 只合并指定的文件（也可以给目录） |
+| `--title 总题库`              | 输出文件名前缀，默认`题库汇总`   |
+| `--output-dir DIR`            | 输出目录，默认`out`              |
+| `--format docx json txt xlsx` | 导出格式                         |
 
 菜单里的 **`[4] 汇总去重`** 等价于执行一次 `xxt_dedupe.py`。
 
@@ -209,27 +213,29 @@ python xxt_work.py --url "..." --title 期末复习题 --format docx json
 
 `out/` 目录下，每个项目一组文件（`<标题>(<workId>)` 为文件名前缀）：
 
-| 文件 | 内容 |
-| --- | --- |
+
+| 文件                 | 内容                                  |
+| -------------------- | ------------------------------------- |
 | `<前缀>-latest.docx` | 复习题库 Word：带正确答案、解析、配图 |
-| `<前缀>-latest.json` | 全部题目记录（最全） |
-| `<前缀>-latest.txt` | 纯文本版 |
-| `<前缀>-latest.xlsx` | Excel 表格（选项分列） |
-| `<前缀>-<时间>.xxx` | 同一内容的带时间戳留档副本 |
+| `<前缀>-latest.json` | 全部题目记录（最全）                  |
+| `<前缀>-latest.txt`  | 纯文本版                              |
+| `<前缀>-latest.xlsx` | Excel 表格（选项分列）                |
+| `<前缀>-<时间>.xxx`  | 同一内容的带时间戳留档副本            |
 
 JSON 每条记录的字段：
 
-| 字段 | 说明 |
-| --- | --- |
-| `number` | 题号（导出时重新顺序编号） |
-| `question` | 题干 |
-| `options` | 选项，如 `{"A": "…", "B": "…"}`；非选择题为 `{}` |
-| `answer` | 正确答案（字母或文字，如 `BC`、`对`） |
-| `status` | `parsed` 已取到答案 / `missing_answer` 页面未公布答案 / `invalid_answer` 答案与选项对不上 / `incomplete_content` 内容不完整 |
-| `category` | 来源标题（如 `期末理论复习题`） |
-| `question_type` | `single` / `multiple` / `judgment` / `fill` / `big` |
-| `my_answer` | 你自己当时提交的答案 |
-| `explanation` | 解析（如页面提供） |
+
+| 字段            | 说明                                                                                                                        |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `number`        | 题号（导出时重新顺序编号）                                                                                                  |
+| `question`      | 题干                                                                                                                        |
+| `options`       | 选项，如`{"A": "…", "B": "…"}`；非选择题为 `{}`                                                                           |
+| `answer`        | 正确答案（字母或文字，如`BC`、`对`）                                                                                        |
+| `status`        | `parsed` 已取到答案 / `missing_answer` 页面未公布答案 / `invalid_answer` 答案与选项对不上 / `incomplete_content` 内容不完整 |
+| `category`      | 来源标题（如`期末理论复习题`）                                                                                              |
+| `question_type` | `single` / `multiple` / `judgment` / `fill` / `big`                                                                         |
+| `my_answer`     | 你自己当时提交的答案                                                                                                        |
+| `explanation`   | 解析（如页面提供）                                                                                                          |
 
 ## 去重规则
 
