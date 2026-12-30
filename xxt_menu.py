@@ -96,11 +96,14 @@ def _query_lower(url):
 
 
 def list_homework_items(reviews):
+    """列出作业：只要有作答记录（链接带 answerId）就列出来。
+
+    注意：作业「重做中」时状态会变成“未交”，但它之前的作答记录仍在
+    （record-list 照样能查到第 1..N 次），所以不再按状态文字过滤。
+    """
     items = []
     index = {}
     for title, status, row in iter_homework_rows(reviews):
-        if not any(word in (status or '') for word in SUBMITTED_WORDS):
-            continue
         href = row.get('data') or row.get('data-url') or ''
         if not href:
             continue
@@ -235,8 +238,13 @@ def _stem_key(text):
 
 
 def merge_question_groups(groups):
-    """把多次作答的题目合并去重：同题干+同选项 → 合并成一条，缺的答案/选项/解析互相补齐。"""
+    """把多次作答的题目合并去重：同题干+同选项 → 合并成一条，缺的答案/选项/解析互相补齐。
+
+    用「题干键 → 条目列表」索引查找（O(n)，几十次作答、上千道题也不慢）；
+    同题干但选项不同视为不同卷面版本，各自保留。
+    """
     entries = []
+    by_stem = {}
     dup = 0
     for qs in groups:
         for q in qs:
@@ -245,15 +253,15 @@ def merge_question_groups(groups):
                 continue
             opts_sig = tuple(sorted(_norm(v) for v in q.options.values())) if q.options else ()
             target = None
-            for e in entries:
-                if e['stem'] != stem_key:
-                    continue
+            for e in by_stem.get(stem_key, ()):
                 if e['opts'] and opts_sig and e['opts'] != opts_sig:
                     continue  # 同题干但选项不同：视为不同版本，各自保留
                 target = e
                 break
             if target is None:
-                entries.append({'stem': stem_key, 'opts': opts_sig, 'q': q})
+                entry = {'stem': stem_key, 'opts': opts_sig, 'q': q}
+                by_stem.setdefault(stem_key, []).append(entry)
+                entries.append(entry)
                 continue
             base = target['q']
             dup += 1
@@ -291,6 +299,8 @@ def _export(client, title, work_id, source, groups, problems, args):
     if not questions:
         print('  ✗ 没有解析到题目。' + ('；'.join(problems) if problems else ''))
         return False
+    if not any(q.answer for q in questions):
+        problems.append('没有取到任何正确答案：可能该作业正在重做 / 待批阅，平台暂不公布答案；交卷并批阅后再跑一次即可')
     report = CrawlReport(
         str(work_id or ''), title, questions,
         diagnostics=list(problems), output_files=[],
@@ -308,13 +318,16 @@ def crawl_homework(client, course, item, args):
     groups, problems = [], []
     primary = {}
     for link in item['links']:
+        link_query = _query_lower(link)
+        if not primary:
+            primary = link_query
         try:
             page = _fetch_work_view(client, link)
         except XXTError as error:
-            problems.append(f'作答页读取失败：{error}')
+            # 常见情况：刚点了「重做」，该作业状态变成未交，链接会跳到答题页（dowork）而不是回顾页。
+            # 这时跳过作答页，仍用 link 里的 workId/answerId 去读作答记录（第 1..N 次）。
+            problems.append(f'作答页读取失败（若正在重做可忽略）：{error}')
             continue
-        if not primary:
-            primary = _query_lower(link)
         values = _inputs(page)
         if not primary.get('workid') and values.get('workId'):
             primary['workid'] = values.get('workId')
