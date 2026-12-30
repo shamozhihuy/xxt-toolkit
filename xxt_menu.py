@@ -159,25 +159,41 @@ def fetch_attempt_numbers(client, course, work_id, answer_id):
     return parse_attempt_numbers(resp.text)
 
 
-def fetch_attempt_detail(client, course, work_id, answer_id, times, category):
-    base = {
-        'courseId': course.course_id, 'classId': course.class_id, 'cpi': course.cpi,
-        'workId': work_id, 'workAnswerId': answer_id, 'times': str(times),
-        'ut': 's', 'isdisplaytable': '0', 'firstHeader': '2',
-        'workSystem': '0', 'api': '1', 'archive': 'false', 'mooc2': '1',
-    }
-    for is_work in ('false', 'true'):
-        params = dict(base, isWork=is_work)
-        try:
-            resp = client.get(RECORD_DETAIL, params=params)
-        except requests.RequestException:
-            return []
-        if 'passport2.chaoxing.com' in (resp.url or ''):
-            raise SessionExpiredError('登录状态已失效，请重新登录（可加 --relogin）')
-        if resp.status_code >= 400:
-            return []
-        qs = parse_page_questions(resp.text, category)
-        if qs:
+def _record_attempt_number(text):
+    """页面标题里的「第N次作答」序号（取不到就返回 None）。"""
+    m = re.search(r'第\s*(\d+)\s*次作答', text or '')
+    return int(m.group(1)) if m else None
+
+
+def fetch_attempt_detail(client, course, work_id, answer_id, number, category):
+    """读取「第 number 次」（界面显示的 1 基编号）的作答详情。
+
+    实测 record-detail 的 times 是 0 基：times=0 是「第1次作答」，times=1 是「第2次作答」……
+    所以先按 0 基请求 times=number-1；若页面标题显示的「第N次作答」和 number 对不上，
+    再用 1 基 times=number 兜底（兼容其他部署）。
+    """
+    for times in (number - 1, number):
+        base = {
+            'courseId': course.course_id, 'classId': course.class_id, 'cpi': course.cpi,
+            'workId': work_id, 'workAnswerId': answer_id, 'times': str(times),
+            'ut': 's', 'isdisplaytable': '0', 'firstHeader': '2',
+            'workSystem': '0', 'api': '1', 'archive': 'false', 'mooc2': '1',
+        }
+        for is_work in ('false', 'true'):
+            try:
+                resp = client.get(RECORD_DETAIL, params=dict(base, isWork=is_work))
+            except requests.RequestException:
+                return []
+            if 'passport2.chaoxing.com' in (resp.url or ''):
+                raise SessionExpiredError('登录状态已失效，请重新登录（可加 --relogin）')
+            if resp.status_code >= 400:
+                continue
+            qs = parse_page_questions(resp.text, category)
+            if not qs:
+                continue
+            seen = _record_attempt_number(resp.text)
+            if seen is not None and seen != number:
+                break  # 取到的不是我们要的那一次（0 基/1 基差异），换另一种 times 再试
             return qs
     return []
 

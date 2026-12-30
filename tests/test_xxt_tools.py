@@ -174,5 +174,32 @@ class DedupeTests(unittest.TestCase):
             shutil.rmtree(tmp_path, ignore_errors=True)
 
 
+class AttemptTimesTests(unittest.TestCase):
+    def test_record_detail_times_is_zero_based(self):
+        from xxt_menu import fetch_attempt_detail
+
+        seen = []
+
+        class FakeResponse:
+            status_code = 200
+            url = 'https://mooc1.chaoxing.com/x'
+
+            def __init__(self, text):
+                self.text = text
+
+        class FakeClient:
+            def get(self, url, **kwargs):
+                times = int(kwargs['params']['times'])
+                seen.append(times)
+                return FakeResponse('<h3 class="viewMenuTit">第%d次作答</h3>' % (times + 1) + CHAPTER_HTML)
+
+        course = type('Course', (), {'course_id': '1', 'class_id': '2', 'cpi': '3'})()
+        qs1 = fetch_attempt_detail(FakeClient(), course, '9', '8', 1, 't')  # 第1次 → times=0
+        qs2 = fetch_attempt_detail(FakeClient(), course, '9', '8', 2, 't')  # 第2次 → times=1
+        self.assertEqual([0, 1], seen)
+        self.assertEqual(1, len(qs1))
+        self.assertEqual(1, len(qs2))
+
+
 if __name__ == '__main__':
     unittest.main()
